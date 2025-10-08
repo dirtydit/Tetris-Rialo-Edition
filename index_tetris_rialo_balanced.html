@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tetris — Rialo Edition (Balanced)</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --blk: #0f0f0f;
+      --muted: #e3dbcf;
+      --accent: #1a1a1a;
+      --cell: 26px;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: "Inter", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--accent);
+    }
+    header {
+      text-align: center;
+      margin-top: 20px;
+    }
+    header img {
+      width: 180px;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      animation: glow 6s ease-in-out infinite alternate;
+    }
+    header h1 {
+      margin: 6px 0 20px 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--blk);
+    }
+    @keyframes glow {
+      from { filter: drop-shadow(0 0 3px rgba(0,0,0,0.2)); }
+      to { filter: drop-shadow(0 0 12px rgba(0,0,0,0.3)); }
+    }
+    .wrap {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px 30px 40px 30px;
+    }
+    .game {
+      background: rgba(255,255,255,0.2);
+      padding: 12px;
+      border-radius: 18px;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.08);
+      position: relative;
+    }
+    #board {
+      display: block;
+      border-radius: 8px;
+      background: #faf8f4;
+    }
+    .hud {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 520px; /* same as game board */
+      width: 140px; /* proportional width */
+      gap: 10px;
+    }
+    .panel {
+      background: var(--muted);
+      padding: 8px;
+      border-radius: 10px;
+      box-shadow: inset 0 -4px 8px rgba(0,0,0,0.05);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+    }
+    .score {
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .controls {
+      font-size: 11px;
+      color: #444;
+      margin-top: 4px;
+    }
+    button {
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    #start img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      object-fit: cover;
+      transition: transform .2s ease;
+    }
+    #start img:hover {
+      transform: scale(1.05);
+    }
+    .small {
+      font-size: 10px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--blk);
+      color: var(--bg);
+      border: 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .credits {
+      font-size: 9px;
+      color: #666;
+      margin-top: 6px;
+      text-align: center;
+    }
+    .extra-image {
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 6px;
+      object-fit: cover;
+    }
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="rialo_bw_glitch.gif" alt="Rialo Animation" />
+    <h1>Tetris Rialo Edition</h1>
+  </header>
+  <div class="wrap">
+    <div class="game">
+      <canvas id="board" width="260" height="520"></canvas>
+    </div>
+    <div class="hud">
+      <div class="panel">
+        <h1>Score</h1>
+        <div class="score" id="score">0</div>
+        <div class="controls">Level: <span id="level">1</span></div>
+        <div class="controls">Lines: <span id="lines">0</span></div>
+        <div style="margin-top:8px;display:flex;gap:6px;align-items:center;justify-content:center;">
+          <button id="start"><img src="rialo5.jpg" alt="Mulai" title="Mulai Permainan"/></button>
+          <button id="pause" class="small">Jeda</button>
+        </div>
+        <div class="credits">← → geser | ↑ putar | ↓ cepat</div>
+      </div>
+      <div class="panel">
+        <h1>Next</h1>
+        <canvas id="next" width="80" height="80" style="background:transparent;border-radius:6px"></canvas>
+        <img src="rialo3.png" alt="Rialo Dancers" class="extra-image" />
+      </div>
+    </div>
+  </div>
+  <footer>Rialo Tetris Edition — proporsional dan seimbang.</footer>
+  <script>
+    const COLS=10,ROWS=20,CELLS=26;
+    const board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+    const canvas=document.getElementById('board');
+    const ctx=canvas.getContext('2d');
+    const nextC=document.getElementById('next').getContext('2d');
+    function drawBlock(x,y,color){const r=6,px=x*CELLS,py=y*CELLS;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(px+2,py+2,CELLS-4,CELLS-4,r);ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.stroke();}
+    const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+    const COLORS=['#111','#111','#111','#111','#111','#111','#111'];
+    function randPiece(){const i=Math.floor(Math.random()*SHAPES.length);return{shape:SHAPES[i].map(r=>r.slice()),x:Math.floor((COLS-SHAPES[i][0].length)/2),y:0,c:COLORS[i]};}
+    let cur=randPiece(),next=randPiece(),score=0,level=1,lines=0,gameInterval=null,dropSpeed=800;
+    function collide(p,dx=0,dy=0,rot=null){const s=rot||p.shape;for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++)if(s[r][c]){const x=p.x+c+dx,y=p.y+r+dy;if(x<0||x>=COLS||y>=ROWS)return true;if(y>=0&&board[y][x])return true;}return false;}
+    function rotate(s){const h=s.length,w=s[0].length;const o=Array.from({length:w},()=>Array(h).fill(0));for(let r=0;r<h;r++)for(let c=0;c<w;c++)o[c][h-1-r]=s[r][c];return o;}
+    function lock(){for(let r=0;r<cur.shape.length;r++)for(let c=0;c<cur.shape[r].length;c++)if(cur.shape[r][c]){const x=cur.x+c,y=cur.y+r;if(y>=0)board[y][x]=1;}clearLines();cur=next;next=randPiece();renderNext();if(collide(cur))end();}
+    function clearLines(){let n=0;for(let r=ROWS-1;r>=0;r--){if(board[r].every(v=>v)){board.splice(r,1);board.unshift(Array(COLS).fill(0));n++;r++;}}if(n){lines+=n;score+=n*100*level;level=Math.floor(lines/10)+1;document.getElementById('lines').innerText=lines;document.getElementById('level').innerText=level;document.getElementById('score').innerText=score;dropSpeed=Math.max(120,800-(level-1)*60);restartInterval();}}
+    function restartInterval(){if(gameInterval)clearInterval(gameInterval);gameInterval=setInterval(drop,dropSpeed);}
+    function drop(){if(!cur)return;if(!collide(cur,0,1))cur.y++;else lock();draw();}
+    function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(board[r][c])drawBlock(c,r,'#0b0b0b');for(let r=0;r<cur.shape.length;r++)for(let c=0;c<cur.shape[r].length;c++)if(cur.shape[r][c])drawBlock(cur.x+c,cur.y+r,cur.c);}
+    function renderNext(){const s=next.shape;const nx=nextC.canvas.width,ny=nextC.canvas.height;nextC.clearRect(0,0,nx,ny);const offX=(nx-s[0].length*CELLS/3)/2,offY=(ny-s.length*CELLS/3)/2;for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++)if(s[r][c]){nextC.fillStyle='#0f0f0f';nextC.fillRect(offX+c*8,offY+r*8,8,8);}}
+    function start(){for(let r=0;r<ROWS;r++)board[r].fill(0);score=0;level=1;lines=0;cur=randPiece();next=randPiece();document.getElementById('score').innerText=score;document.getElementById('level').innerText=level;document.getElementById('lines').innerText=lines;renderNext();draw();restartInterval();}
+    function end(){clearInterval(gameInterval);gameInterval=null;alert('Game over — skor: '+score);}
+    document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='ArrowLeft'){if(!collide(cur,-1,0))cur.x--;draw();}else if(e.key==='ArrowRight'){if(!collide(cur,1,0))cur.x++;draw();}else if(e.key==='ArrowDown'){if(!collide(cur,0,1))cur.y++;draw();}else if(e.key==='ArrowUp'){const r=rotate(cur.shape);if(!collide(cur,0,0,r))cur.shape=r;draw();}else if(e.key===' '){while(!collide(cur,0,1))cur.y++;lock();draw();}});
+    document.getElementById('start').onclick=start;
+    document.getElementById('pause').onclick=()=>{if(!gameInterval){restartInterval();document.getElementById('pause').innerText='Jeda';}else{clearInterval(gameInterval);gameInterval=null;document.getElementById('pause').innerText='Lanjut';}};
+    renderNext();draw();
+  </script>
+</body>
+</html>
